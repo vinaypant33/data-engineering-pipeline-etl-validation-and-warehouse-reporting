@@ -1,0 +1,51 @@
+{
+  "dataset": "fx_rates",
+  "schema": {
+    "rate_date": {
+      "type": "date",
+      "format": "%Y-%m-%d"
+    },
+    "currency": {
+      "type": "str",
+      "upper": true
+    },
+    "rate": {
+      "type": "decimal"
+    }
+  },
+  "rules": [
+    {
+      "id": "FX-001",
+      "type": "not_null",
+      "columns": [
+        "rate_date",
+        "currency",
+        "rate"
+      ],
+      "severity": "error"
+    },
+    {
+      "id": "FX-002",
+      "type": "unique",
+      "columns": [
+        "rate_date",
+        "currency"
+      ],
+      "severity": "error",
+      "description": "two rates for one day"
+    },
+    {
+      "id": "FX-003",
+      "type": "range",
+      "column": "rate",
+      "min": 0.1,
+      "max": 10,
+      "severity": "error",
+      "description": "implausible rate (units per USD)"
+    }
+  ],
+  "checks": {
+    "min_rows": 20,
+    "max_error_rate": 0.0
+  }
+}

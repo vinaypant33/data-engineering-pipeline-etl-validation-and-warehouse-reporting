@@ -1,0 +1,131 @@
+{
+  "dataset": "invoices_eu",
+  "schema": {
+    "invoice_no": {
+      "type": "str",
+      "upper": true
+    },
+    "line_no": {
+      "type": "int"
+    },
+    "customer_id": {
+      "type": "str",
+      "upper": true
+    },
+    "invoice_date": {
+      "type": "date",
+      "format": "%d.%m.%Y"
+    },
+    "sku": {
+      "type": "str",
+      "upper": true
+    },
+    "quantity": {
+      "type": "int"
+    },
+    "unit_price": {
+      "type": "decimal",
+      "decimal": ","
+    },
+    "currency": {
+      "type": "str",
+      "upper": true
+    }
+  },
+  "rules": [
+    {
+      "id": "INV-001",
+      "type": "not_null",
+      "columns": [
+        "invoice_no",
+        "line_no",
+        "customer_id",
+        "invoice_date",
+        "sku",
+        "quantity",
+        "unit_price"
+      ],
+      "severity": "error"
+    },
+    {
+      "id": "INV-002",
+      "type": "regex",
+      "column": "invoice_no",
+      "pattern": "(INV|CN)-[A-Z]{2}\\d{6}",
+      "severity": "error",
+      "description": "invoice number format"
+    },
+    {
+      "id": "INV-003",
+      "type": "unique",
+      "columns": [
+        "invoice_no",
+        "line_no"
+      ],
+      "severity": "error",
+      "description": "duplicate invoice line (double export)"
+    },
+    {
+      "id": "INV-004",
+      "type": "expression",
+      "column": "quantity",
+      "expr": "quantity != 0",
+      "severity": "error",
+      "description": "zero quantity"
+    },
+    {
+      "id": "INV-005",
+      "type": "expression",
+      "column": "quantity",
+      "expr": "(quantity >= 0) | invoice_no.str.startswith('CN-')",
+      "severity": "error",
+      "description": "negative quantity on an invoice that is not a credit note"
+    },
+    {
+      "id": "INV-006",
+      "type": "range",
+      "column": "unit_price",
+      "min": 0.01,
+      "max": 10000,
+      "severity": "error",
+      "description": "unit price out of range"
+    },
+    {
+      "id": "INV-007",
+      "type": "allowed",
+      "column": "currency",
+      "values": [
+        "EUR",
+        "GBP"
+      ],
+      "severity": "error",
+      "description": "EU ERP bills in EUR or GBP"
+    },
+    {
+      "id": "INV-008",
+      "type": "date_range",
+      "column": "invoice_date",
+      "min": "2020-01-01",
+      "max": "run_date",
+      "severity": "error",
+      "description": "invoice dated in the future"
+    },
+    {
+      "id": "INV-009",
+      "type": "foreign_key",
+      "column": "sku",
+      "ref": "products.sku",
+      "severity": "error",
+      "description": "unknown SKU"
+    },
+    {
+      "id": "INV-010",
+      "type": "foreign_key",
+      "column": "customer_id",
+      "ref": "customers.customer_id",
+      "severity": "error",
+      "description": "unknown customer"
+    }
+  ],
+  "checks": null
+}

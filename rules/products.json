@@ -1,0 +1,68 @@
+{
+  "dataset": "products",
+  "schema": {
+    "sku": {
+      "type": "str",
+      "upper": true
+    },
+    "product_name": {
+      "type": "str",
+      "collapse": true
+    },
+    "category": {
+      "type": "str"
+    },
+    "list_price_usd": {
+      "type": "decimal"
+    },
+    "active": {
+      "type": "str",
+      "upper": true
+    }
+  },
+  "rules": [
+    {
+      "id": "PRD-001",
+      "type": "not_null",
+      "columns": [
+        "sku",
+        "product_name",
+        "category",
+        "list_price_usd"
+      ],
+      "severity": "error"
+    },
+    {
+      "id": "PRD-002",
+      "type": "unique",
+      "columns": [
+        "sku"
+      ],
+      "severity": "error",
+      "description": "duplicate SKU"
+    },
+    {
+      "id": "PRD-003",
+      "type": "range",
+      "column": "list_price_usd",
+      "min": 0.01,
+      "severity": "error",
+      "description": "list price must be positive"
+    },
+    {
+      "id": "PRD-004",
+      "type": "allowed",
+      "column": "active",
+      "values": [
+        "Y",
+        "N"
+      ],
+      "severity": "error",
+      "description": "active flag must be Y or N"
+    }
+  ],
+  "checks": {
+    "min_rows": 1,
+    "max_error_rate": 0.0
+  }
+}

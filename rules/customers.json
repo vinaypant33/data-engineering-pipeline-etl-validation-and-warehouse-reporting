@@ -1,0 +1,120 @@
+{
+  "dataset": "customers",
+  "lookups": {
+    "countries": {
+      "usa": "US",
+      "united states": "US",
+      "us": "US",
+      "u.s.a.": "US",
+      "germany": "DE",
+      "de": "DE",
+      "deutschland": "DE",
+      "united kingdom": "GB",
+      "uk": "GB",
+      "gb": "GB",
+      "great britain": "GB",
+      "france": "FR",
+      "fr": "FR",
+      "india": "IN",
+      "in": "IN"
+    }
+  },
+  "schema": {
+    "customer_id": {
+      "type": "str",
+      "upper": true
+    },
+    "company_name": {
+      "type": "str",
+      "collapse": true
+    },
+    "email": {
+      "type": "str",
+      "lower": true
+    },
+    "phone": {
+      "type": "str"
+    },
+    "country": {
+      "type": "str",
+      "map": "countries"
+    },
+    "segment": {
+      "type": "str"
+    },
+    "created_date": {
+      "type": "date",
+      "format": "%Y-%m-%d"
+    }
+  },
+  "rules": [
+    {
+      "id": "CUS-001",
+      "type": "not_null",
+      "columns": [
+        "customer_id",
+        "company_name",
+        "country"
+      ],
+      "severity": "error"
+    },
+    {
+      "id": "CUS-002",
+      "type": "regex",
+      "column": "customer_id",
+      "pattern": "CRM-\\d{5}",
+      "severity": "error",
+      "description": "customer id format CRM-00000"
+    },
+    {
+      "id": "CUS-003",
+      "type": "unique",
+      "columns": [
+        "customer_id"
+      ],
+      "severity": "error",
+      "description": "duplicate customer id"
+    },
+    {
+      "id": "CUS-004",
+      "type": "not_null",
+      "columns": [
+        "email"
+      ],
+      "severity": "warn"
+    },
+    {
+      "id": "CUS-005",
+      "type": "regex",
+      "column": "email",
+      "pattern": "[^@\\s]+@[^@\\s]+\\.[a-z]{2,}",
+      "severity": "warn",
+      "description": "e-mail is not valid"
+    },
+    {
+      "id": "CUS-006",
+      "type": "allowed",
+      "column": "segment",
+      "values": [
+        "Retail",
+        "Wholesale",
+        "Hospitality"
+      ],
+      "severity": "error",
+      "description": "unknown segment"
+    },
+    {
+      "id": "CUS-007",
+      "type": "unique",
+      "columns": [
+        "email"
+      ],
+      "severity": "warn",
+      "description": "e-mail used by more than one customer id (merged in transform)"
+    }
+  ],
+  "checks": {
+    "min_rows": 10,
+    "max_error_rate": 0.05
+  }
+}
