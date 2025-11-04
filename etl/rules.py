@@ -142,7 +142,9 @@ def evaluate_rule(df: pd.DataFrame, rule: dict, refs: dict, run_date: dt.date) -
         bad = df[col].notna() & ~df[col].isin(rule["values"])
         return _issues(bad, rid, sev, col, desc)
     if kind == "unique":
-        dup = df.duplicated(subset=rule["columns"], keep=rule.get("keep", "first"))
+        # NULLs are not values: two customers without an e-mail are not duplicates
+        dup = df.duplicated(subset=rule["columns"], keep=rule.get("keep", "first")) \
+            & df[rule["columns"]].notna().all(axis=1)
         return _issues(dup, rid, sev, ",".join(rule["columns"]), desc)
     if kind == "foreign_key":
         ref_ds, ref_col = rule["ref"].split(".")
