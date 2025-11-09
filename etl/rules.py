@@ -47,7 +47,7 @@ def load_rules(rules_dir: Path = RULES_DIR) -> dict:
             if r.get("severity", "error") not in ("error", "warn"):
                 raise ValueError(f"{path.name}: rule {r['id']} has unknown severity {r.get('severity')!r}")
         out[doc["dataset"]] = RuleSet(doc["dataset"], doc.get("schema", {}), doc.get("rules", []),
-                                      doc.get("checks", {}), doc.get("lookups", {}))
+                                      doc.get("checks") or {}, doc.get("lookups") or {})
     return out
 
 

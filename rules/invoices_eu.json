@@ -127,5 +127,8 @@
       "description": "unknown customer"
     }
   ],
-  "checks": null
+  "checks": {
+    "min_rows": 100,
+    "max_error_rate": 0.1
+  }
 }
