@@ -109,3 +109,11 @@ CREATE TABLE IF NOT EXISTS quarantine (
     reasons     TEXT,
     raw         TEXT
 );
+
+CREATE TABLE IF NOT EXISTS file_manifest (
+    run_id      TEXT NOT NULL,
+    path        TEXT NOT NULL,
+    sha256      TEXT NOT NULL,
+    bytes       INTEGER NOT NULL,
+    PRIMARY KEY (run_id, path)
+);

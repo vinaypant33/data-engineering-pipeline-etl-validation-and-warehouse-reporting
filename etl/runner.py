@@ -8,7 +8,10 @@ Parquet, with a ``manifest.json`` of file hashes. If a later stage fails,
 whose hashes still match, and continues from the stage that failed - a load
 failure does not mean re-reading and re-validating every source.
 
-Every run and stage is recorded in ``etl_run`` / ``etl_stage`` in the warehouse.
+Every run and stage is recorded in ``etl_run`` / ``etl_stage`` in the warehouse,
+and the hash of every input file in ``file_manifest``. A new run whose input
+files are byte-for-byte the ones the last successful run loaded is skipped
+(``force=True`` overrides), so a scheduler can call this every hour.
 """
 import datetime as dt
 import hashlib
@@ -20,7 +23,7 @@ from pathlib import Path
 import pandas as pd
 
 from . import warehouse
-from .extract import SOURCES, Extracted, extract_all
+from .extract import SOURCES, Extracted, extract_all, sha256
 from .rules import load_rules
 from .transform import transform
 from .validate import Validated, validate_all
@@ -123,17 +126,41 @@ def _load_transform(cp: Checkpoints):
 
 # --- the run -----------------------------------------------------------------
 
+def input_files(incoming) -> list:
+    out = []
+    for s in SOURCES:
+        path = Path(incoming) / s.path
+        out.append({"path": s.path, "sha256": sha256(path), "bytes": path.stat().st_size})
+    return out
+
+
+def unchanged_since_last_success(conn, files: list) -> bool:
+    last = conn.execute("SELECT run_id FROM etl_run WHERE status = 'success' "
+                        "ORDER BY finished_at DESC, run_id DESC LIMIT 1").fetchone()
+    if last is None:
+        return False
+    loaded = {(r["path"], r["sha256"]) for r in conn.execute(
+        "SELECT path, sha256 FROM file_manifest WHERE run_id = ?", (last["run_id"],))}
+    return loaded == {(f["path"], f["sha256"]) for f in files}
+
+
 def new_run_id() -> str:
     return dt.datetime.now().strftime("%Y%m%dT%H%M%S") + "-" + uuid.uuid4().hex[:6]
 
 
 def run(incoming, warehouse_path: str, runs_dir="runs", run_date: dt.date = None, resume: str = None,
-        fail_at: str = None, log=print) -> dict:
+        fail_at: str = None, force: bool = False, log=print) -> dict:
     """Run (or resume) the pipeline. ``fail_at`` injects a failure for demos/tests."""
     run_date = run_date or dt.date.today()
     run_id = resume or new_run_id()
     cp = Checkpoints(Path(runs_dir) / run_id)
     conn = warehouse.connect(warehouse_path)
+    files = input_files(incoming)
+    if not resume and not force and unchanged_since_last_success(conn, files):
+        conn.execute("INSERT INTO etl_run VALUES (?, ?, ?, 'skipped', 'input files unchanged since last success')",
+                     (run_id, warehouse.now(), warehouse.now()))
+        log(f"[{run_id}] skipped: input files unchanged since the last successful run")
+        return {"run_id": run_id, "status": "skipped", "stages": {}}
     conn.execute("INSERT OR REPLACE INTO etl_run (run_id, started_at, status) VALUES (?, ?, 'running')",
                  (run_id, warehouse.now()))
     result = {"run_id": run_id, "stages": {}}
@@ -177,6 +204,8 @@ def run(incoming, warehouse_path: str, runs_dir="runs", run_date: dt.date = None
         log(f"[{run_id}] FAILED: {type(e).__name__}: {e}  (resume with --resume {run_id})")
         result["status"], result["error"] = "failed", str(e)
         return result
+    conn.executemany("INSERT OR REPLACE INTO file_manifest VALUES (?, ?, ?, ?)",
+                     [(run_id, f["path"], f["sha256"], f["bytes"]) for f in files])
     conn.execute("UPDATE etl_run SET status = 'success', finished_at = ? WHERE run_id = ?",
                  (warehouse.now(), run_id))
     result["status"] = "success"
