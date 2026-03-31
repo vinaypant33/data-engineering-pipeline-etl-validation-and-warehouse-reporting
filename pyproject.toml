@@ -1,0 +1,14 @@
+[project]
+name = "etl"
+version = "0.1.0"
+description = "Multi-source ETL with declarative data quality rules, checkpoints, a SQLite warehouse and reports"
+requires-python = ">=3.9"
+dependencies = ["pandas>=1.5", "pyarrow>=10"]
+
+[project.optional-dependencies]
+dev = ["pytest>=7"]
+excel = ["openpyxl>=3"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
