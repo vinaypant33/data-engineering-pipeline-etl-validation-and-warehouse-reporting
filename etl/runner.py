@@ -22,13 +22,13 @@ from pathlib import Path
 
 import pandas as pd
 
-from . import warehouse
+from . import report, warehouse
 from .extract import SOURCES, Extracted, extract_all, sha256
 from .rules import load_rules
 from .transform import transform
 from .validate import Validated, validate_all
 
-STAGES = ["extract", "validate", "transform", "load"]
+STAGES = ["extract", "validate", "transform", "load", "report"]
 
 
 class StageFailed(Exception):
@@ -149,7 +149,7 @@ def new_run_id() -> str:
 
 
 def run(incoming, warehouse_path: str, runs_dir="runs", run_date: dt.date = None, resume: str = None,
-        fail_at: str = None, force: bool = False, log=print) -> dict:
+        fail_at: str = None, force: bool = False, reports_dir=None, log=print) -> dict:
     """Run (or resume) the pipeline. ``fail_at`` injects a failure for demos/tests."""
     run_date = run_date or dt.date.today()
     run_id = resume or new_run_id()
@@ -198,6 +198,9 @@ def run(incoming, warehouse_path: str, runs_dir="runs", run_date: dt.date = None
             return counts
 
         stage("load", do_load, lambda c: None, None, lambda counts: sum(counts.values()))
+        if reports_dir is not None:
+            stage("report", lambda: report.write_reports(conn, run_id, Path(reports_dir) / run_id),
+                  lambda c: None, None, len)
     except Exception as e:
         conn.execute("UPDATE etl_run SET status = 'failed', finished_at = ?, message = ? WHERE run_id = ?",
                      (warehouse.now(), f"{type(e).__name__}: {e}", run_id))

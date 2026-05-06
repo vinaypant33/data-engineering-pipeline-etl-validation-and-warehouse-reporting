@@ -132,3 +132,14 @@ def test_failed_load_leaves_previous_data(incoming, tmp_path):
     with pytest.raises(warehouse.LoadError):
         warehouse.load(conn, tables, "bad-run")
     assert conn.execute("SELECT COUNT(*), SUM(amount_usd) FROM fact_sales").fetchone() == before
+
+
+def test_reports_are_written(incoming, tmp_path):
+    result = run(incoming, str(tmp_path / "wh.db"), tmp_path / "runs", RUN_DATE, reports_dir=tmp_path / "out",
+                 log=lambda m: None)
+    out = tmp_path / "out" / result["run_id"]
+    score = (out / "dq_scorecard.md").read_text()
+    assert "## Rules with failures" in score and "INV-009" in score
+    kpi = (out / "kpi_report.md").read_text()
+    assert "## Net revenue by month (USD)" in kpi and "2025-01" in kpi
+    assert (out / "kpi_report.html").read_text().startswith("<!doctype html>")
