@@ -143,3 +143,6 @@ def test_reports_are_written(incoming, tmp_path):
     kpi = (out / "kpi_report.md").read_text()
     assert "## Net revenue by month (USD)" in kpi and "2025-01" in kpi
     assert (out / "kpi_report.html").read_text().startswith("<!doctype html>")
+    detail = pd.read_csv(out / "sales_detail.csv")
+    assert len(detail) == len(pd.read_sql_query("SELECT 1 FROM fact_sales", warehouse.connect(str(tmp_path / "wh.db"))))
+    assert {"erp_us.csv", "erp_eu.csv", "web.csv"} <= {p.name for p in (out / "quarantine").iterdir()}

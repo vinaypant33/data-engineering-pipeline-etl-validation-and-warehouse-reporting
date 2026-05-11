@@ -22,7 +22,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from . import report, warehouse
+from . import extracts, report, warehouse
 from .extract import SOURCES, Extracted, extract_all, sha256
 from .rules import load_rules
 from .transform import transform
@@ -199,7 +199,8 @@ def run(incoming, warehouse_path: str, runs_dir="runs", run_date: dt.date = None
 
         stage("load", do_load, lambda c: None, None, lambda counts: sum(counts.values()))
         if reports_dir is not None:
-            stage("report", lambda: report.write_reports(conn, run_id, Path(reports_dir) / run_id),
+            out = Path(reports_dir) / run_id
+            stage("report", lambda: report.write_reports(conn, run_id, out) + extracts.write_extracts(conn, run_id, out),
                   lambda c: None, None, len)
     except Exception as e:
         conn.execute("UPDATE etl_run SET status = 'failed', finished_at = ?, message = ? WHERE run_id = ?",
