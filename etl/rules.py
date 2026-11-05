@@ -162,3 +162,18 @@ def evaluate(df: pd.DataFrame, rs: RuleSet, refs: dict = None, run_date: dt.date
     parts = [evaluate_rule(df, r, refs or {}, run_date) for r in rs.rules]
     parts = [p for p in parts if len(p)]
     return pd.concat(parts, ignore_index=True) if parts else pd.DataFrame(columns=ISSUE_COLS)
+
+
+def catalogue_markdown(rules: dict = None) -> str:
+    """The rule files rendered as a Markdown catalogue (docs/rule_catalogue.md)."""
+    rules = rules or load_rules()
+    lines = ["# Data quality rule catalogue", "", "Generated from `rules/*.json` with `python -m etl rules`.", ""]
+    for name, rs in rules.items():
+        lines += [f"## {name}", "", "| id | type | column(s) | severity | description |", "|---|---|---|---|---|"]
+        for r in rs.rules:
+            cols = r.get("column") or ", ".join(r.get("columns", []))
+            detail = r.get("description") or r["type"]
+            lines.append(f"| {r['id']} | {r['type']} | {cols} | {r.get('severity', 'error')} | {detail} |")
+        checks = ", ".join(f"{k} = {v}" for k, v in rs.dataset_rules.items())
+        lines += ["", f"Dataset checks (critical): {checks or 'none'}", ""]
+    return "\n".join(lines)

@@ -5,6 +5,7 @@
     python -m etl run --resume <run_id>         # continue a failed run from its checkpoints
     python -m etl runs                          # run history
     python -m etl trace INV-EU000031            # where every line of a document came from / why it was rejected
+    python -m etl rules --out docs/rule_catalogue.md
 """
 import argparse
 import datetime as dt
@@ -56,6 +57,18 @@ def cmd_trace(args):
     print(rejected.to_string(index=False) if len(rejected) else "  none")
 
 
+def cmd_rules(args):
+    from .rules import catalogue_markdown
+
+    text = catalogue_markdown()
+    if args.out:
+        with open(args.out, "w", encoding="utf-8") as f:
+            f.write(text)
+        print(f"wrote {args.out}")
+    else:
+        print(text)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="etl", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--warehouse", default="data/warehouse.db")
@@ -82,6 +95,10 @@ def main(argv=None):
     p = sub.add_parser("trace", help="lineage of a document: loaded and quarantined lines")
     p.add_argument("document")
     p.set_defaults(func=cmd_trace)
+
+    p = sub.add_parser("rules", help="print the rule catalogue")
+    p.add_argument("--out")
+    p.set_defaults(func=cmd_rules)
 
     args = ap.parse_args(argv)
     args.func(args)
