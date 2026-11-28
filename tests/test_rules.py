@@ -74,3 +74,9 @@ def test_shipped_rule_files_load():
 def test_evaluate_with_no_issues_returns_empty_frame():
     out = evaluate(pd.DataFrame({"a": [1]}), rs(rules=[{"id": "N", "type": "not_null", "columns": ["a"]}]))
     assert out.empty and list(out.columns) == ["_idx", "rule_id", "severity", "column", "message"]
+
+
+def test_all_caps_names_become_title_case():
+    df = pd.DataFrame({"n": ["  HARBOR RIVER TRADERS ", "Blue Oak Cafe", "ABC"]})
+    typed, _ = clean_and_cast(df, rs({"n": {"type": "str", "title_if_upper": True}}))
+    assert typed["n"].tolist() == ["Harbor River Traders", "Blue Oak Cafe", "ABC"]

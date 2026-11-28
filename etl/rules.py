@@ -4,7 +4,8 @@ Each dataset has a JSON file in ``rules/`` with three parts:
 
 ``schema``   how to clean and type each column. A value that cannot be cast
              becomes a row issue (rule id ``CAST``), not an exception.
-             str:     strip, lower, upper, collapse (inner whitespace), map (lookup name)
+             str:     strip, lower, upper, collapse (inner whitespace), title_if_upper
+                      (an all-caps name becomes Title Case), map (lookup name)
              int / decimal (``"decimal": ","`` for decimal commas)
              date / datetime with ``format``
 ``rules``    row rules, each with an ``id``, a ``severity`` and a type:
@@ -74,6 +75,9 @@ def clean_and_cast(df: pd.DataFrame, rs: RuleSet):
             s = s.str.lower()
         if spec.get("upper"):
             s = s.str.upper()
+        if spec.get("title_if_upper"):
+            caps = s.str.isupper() & s.str.len().gt(3)
+            s = s.where(~caps, s.str.title())
         if spec.get("map"):
             table = {k.lower(): v for k, v in rs.lookups[spec["map"]].items()}
             mapped = s.str.lower().map(table)

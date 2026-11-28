@@ -26,7 +26,8 @@
     },
     "company_name": {
       "type": "str",
-      "collapse": true
+      "collapse": true,
+      "title_if_upper": true
     },
     "email": {
       "type": "str",
